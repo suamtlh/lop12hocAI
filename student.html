@@ -104,4 +104,16 @@ async function submit(choice){
 }
 $('joinBtn').onclick=join;
 init();
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && db && room) {
+    db.ref('rooms/' + room).once('value').then(snap => {
+      const d = snap.val();
+      if (d) {
+        latestRoomData = d;
+        syncState(d);
+      }
+    });
+  }
+});
+  
 </script></body></html>
