@@ -1,10 +1,10 @@
 // Dán cấu hình Firebase Web App của thầy/cô vào đây.
-window.FIREBASE_CONFIG = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
-  projectId: "YOUR_PROJECT",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+const firebaseConfig = {
+  apiKey: "AIzaSyDOkY3opVMjyFwIKJiC17yx3OuHTpdgw40",
+  authDomain: "day-ai-lop-12.firebaseapp.com",
+  projectId: "day-ai-lop-12",
+  storageBucket: "day-ai-lop-12.firebasestorage.app",
+  messagingSenderId: "1056831892750",
+  appId: "1:1056831892750:web:e92b9480c35c9ffdba7b5f",
+  measurementId: "G-MFHM3F03TH"
 };
