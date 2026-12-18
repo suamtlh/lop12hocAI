@@ -22,7 +22,8 @@ function syncState(d){
     $('feedback').textContent='';
     return;
   }
-  const qIdx=typeof d.qIndex==='number'?d.qIndex:-1;
+  const qIdx=Number.isInteger(Number(d.qIndex))?Number(d.qIndex):-1;
+  const isOpen=d.open===true;
   if(qIdx>=0&&qIdx!==current){
     current=qIdx;
     chosen=null;
@@ -35,7 +36,7 @@ function syncState(d){
     return;
   }
   const q=QUESTION_BANK[current];
-  if(d.revealed&&q){
+  if(d.revealed===true&&q){
     $('feedback').textContent='Đã công bố đáp án: '+String.fromCharCode(65+q.c)+'. '+q.e;
     disableOptions(true);
     applySelectionHighlight();
@@ -47,13 +48,23 @@ function syncState(d){
     applySelectionHighlight();
     return;
   }
-  if(d.open){
+  if(isOpen){
     $('feedback').textContent='Chọn một phương án để gửi đáp án.';
     disableOptions(false);
   }else{
     $('feedback').textContent='Giáo viên chưa mở hoặc đã khóa lượt trả lời.';
     disableOptions(true);
   }
+}
+function refreshRoomOnce(){
+  if(!db||!room)return;
+  db.ref('rooms/'+room).once('value').then(snap=>{
+    const d=snap.val();
+    if(!d)return;
+    latestRoomData=d;
+    status('Đã kết nối · Mã phòng '+room);
+    syncState(d);
+  }).catch(()=>{});
 }
 function init(){
   try{
@@ -70,6 +81,8 @@ function init(){
       status('Đã kết nối · Mã phòng '+room);
       syncState(d);
     });
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshRoomOnce();});
+    window.addEventListener('focus',refreshRoomOnce);
   }catch(e){status(e.message)}
 }
 function join(){
@@ -81,6 +94,7 @@ function join(){
     $('gameBox').classList.remove('hidden');
     $('roomInfo').textContent='Phòng '+room+' · Lớp '+klass;
     if(latestRoomData)syncState(latestRoomData);
+    refreshRoomOnce();
   });
 }
 function renderQuestion(){
@@ -96,7 +110,7 @@ async function submit(choice){
   if(submitted||!klass)return;
   const snap=await db.ref('rooms/'+room).once('value');
   const d=snap.val();
-  if(!d||!d.open)return alert('Giáo viên chưa mở nhận đáp án hoặc đã khóa.');
+  if(!d||d.open!==true)return alert('Giáo viên chưa mở nhận đáp án hoặc đã khóa.');
   chosen=choice;
   submitted=true;
   await db.ref('rooms/'+room+'/answers/'+klass).set({choice,submittedAt:Date.now()});
@@ -104,16 +118,5 @@ async function submit(choice){
 }
 $('joinBtn').onclick=join;
 init();
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && db && room) {
-    db.ref('rooms/' + room).once('value').then(snap => {
-      const d = snap.val();
-      if (d) {
-        latestRoomData = d;
-        syncState(d);
-      }
-    });
-  }
-});
-  
 </script></body></html>
+```[cite: 7]
