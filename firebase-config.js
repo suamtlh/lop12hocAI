@@ -1,5 +1,5 @@
 // Dán cấu hình Firebase Web App của thầy/cô vào đây.
-const firebaseConfig = {
+window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyDOkY3opVMjyFwIKJiC17yx3OuHTpdgw40",
   authDomain: "day-ai-lop-12.firebaseapp.com",
   projectId: "day-ai-lop-12",
