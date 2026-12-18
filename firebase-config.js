@@ -1,7 +1,8 @@
 // Dán cấu hình Firebase Web App của thầy/cô vào đây.
 window.FIREBASE_CONFIG = {
-  apiKey: "AIzaSyDOkY3opVMjyFwIKJiC17yx3OuHTpdgw40",
+  apiKey: "AIzaSyDOKY3opVMjyFwIKJiC17yx3OuHTpdgw40",
   authDomain: "day-ai-lop-12.firebaseapp.com",
+  databaseURL: "https://day-ai-lop-12-default-rtdb.firebaseio.com",
   projectId: "day-ai-lop-12",
   storageBucket: "day-ai-lop-12.firebasestorage.app",
   messagingSenderId: "1056831892750",
