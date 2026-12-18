@@ -1,18 +1,107 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tham gia Gameshow AI Agent</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#164477,#071326 65%);color:#f4f8ff;font-family:system-ui,Arial;padding:16px}.wrap{max-width:620px;margin:20px auto}.card{background:#102442;border:1px solid #8cbcff44;border-radius:20px;padding:20px;margin:12px 0;box-shadow:0 12px 30px #0005}h1{color:#8deaff;font-size:1.8rem;margin:8px 0}p{color:#afc5df}select,input{width:100%;padding:14px;background:#071a30;color:white;border:1px solid #7195c5;border-radius:12px;font-size:1rem}button{width:100%;padding:16px;border:0;border-radius:13px;background:linear-gradient(135deg,#3478f6,#6256e8);color:white;font-weight:900;font-size:1.1rem;margin-top:12px}button:disabled{opacity:.4}.opt{display:block;width:100%;text-align:left;padding:15px;border-radius:13px;background:#1b3b62;color:white;border:2px solid #496b91;margin:9px 0;font-size:1rem}.opt.sel{border-color:#ffd166;background:#59491f}.pill{display:inline-block;background:#1b4966;padding:6px 10px;border-radius:20px;color:#8deaff}.hidden{display:none}.big{font-size:1.3rem;font-weight:800;line-height:1.4}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#164477,#071326 65%);color:#f4f8ff;font-family:system-ui,Arial;padding:16px}.wrap{max-width:620px;margin:20px auto}.card{background:#102442;border:1px solid #8cbcff44;border-radius:20px;padding:20px;margin:12px 0;box-shadow:0 12px 30px #0005}h1{color:#8deaff;font-size:1.8rem;margin:8px 0}p{color:#afc5df}select,input{width:100%;padding:14px;background:#071a30;color:white;border:1px solid #7195c5;border-radius:12px;font-size:1rem}button{width:100%;padding:16px;border:0;border-radius:13px;background:linear-gradient(135deg,#3478f6,#6256e8);color:white;font-weight:900;font-size:1.1rem;margin-top:12px;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}.opt{display:block;width:100%;text-align:left;padding:15px;border-radius:13px;background:#1b3b62;color:white;border:2px solid #496b91;margin:9px 0;font-size:1rem}.opt.sel{border-color:#ffd166;background:#59491f}.pill{display:inline-block;background:#1b4966;padding:6px 10px;border-radius:20px;color:#8deaff}.hidden{display:none}.big{font-size:1.3rem;font-weight:800;line-height:1.4}
 </style></head><body><div class="wrap"><div class="card"><span class="pill">THPT LIÊN HÀ · ĐẠI CHIẾN AI AGENT</span><h1>Điện thoại đại diện lớp</h1><p id="connection">Đang kết nối…</p><div id="joinBox"><label>Chọn lớp của bạn</label><select id="classSelect"><option value="">-- Chọn lớp --</option></select><button id="joinBtn">Tham gia phòng</button></div><div id="gameBox" class="hidden"><div class="pill" id="roomInfo"></div><p id="round"></p><div id="question" class="big">Đang chờ giáo viên mở câu hỏi…</div><div id="opts"></div><p id="feedback"></p></div></div><div class="card"><b>Quy ước tham gia</b><p>Mỗi lớp chỉ sử dụng một điện thoại đại diện. Chọn đúng tên lớp; mỗi câu chỉ gửi được một đáp án. Chờ giáo viên mở câu hỏi và không tải lại trang trong khi đang trả lời.</p></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script><script src="firebase-config.js"></script><script src="questions.js"></script>
 <script>
-const classes=['12A1','12A2','12A3','12A4','12A5','12A6','12A7','12A8','12A9','12A10','12D1','12D2','12D3','12D4','12D5'];const $=id=>document.getElementById(id);let db,room,klass,chosen=null,current=-1,submitted=false;
-const params=new URLSearchParams(location.search);room=params.get('room');
+const classes=['12A1','12A2','12A3','12A4','12A5','12A6','12A7','12A8','12A9','12A10','12D1','12D2','12D3','12D4','12D5'];
+const $=id=>document.getElementById(id);
+let db,room,klass,chosen=null,current=-1,submitted=false,latestRoomData=null;
+const params=new URLSearchParams(location.search);
+room=params.get('room');
 classes.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;$('classSelect').appendChild(o)});
 function status(t){$('connection').textContent=t}
-function init(){try{if(!FIREBASE_CONFIG||FIREBASE_CONFIG.apiKey.startsWith('YOUR_'))throw Error('Phòng chưa được cấu hình Firebase.');firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database();if(!room)throw Error('Thiếu mã phòng. Hãy quét QR do giáo viên cung cấp.');status('Đã kết nối · Mã phòng '+room);db.ref('rooms/'+room).on('value',snap=>{const d=snap.val();if(!d){status('Không tìm thấy phòng.');return;}if(d.status==='finished'){ $('question').textContent='Gameshow đã kết thúc. Cảm ơn lớp đã tham gia!';$('opts').innerHTML='';return;}if(d.qIndex>=0&&d.qIndex!==current){current=d.qIndex;chosen=null;submitted=false;renderQuestion();}if(!d.open&&current>=0&&!d.revealed){$('feedback').textContent='Giáo viên chưa mở hoặc đã khóa lượt trả lời.';disableOptions(true);}if(d.revealed&&current>=0){const q=QUESTION_BANK[current];$('feedback').textContent='Đã công bố đáp án: '+String.fromCharCode(65+q.c)+'. '+q.e;disableOptions(true);}});}catch(e){status(e.message)}}
-function join(){klass=$('classSelect').value;if(!klass)return alert('Hãy chọn lớp.');db.ref('rooms/'+room+'/participants/'+klass).set({joinedAt:Date.now()}).then(()=>{$('joinBox').classList.add('hidden');$('gameBox').classList.remove('hidden');$('roomInfo').textContent='Phòng '+room+' · Lớp '+klass;});}
-function renderQuestion(){const q=QUESTION_BANK[current];$('round').textContent='Vòng '+(q.r+1)+' · Câu '+(current+1);$('question').textContent=q.q;$('feedback').textContent='Chọn một phương án để gửi đáp án.';$('opts').innerHTML=q.a.map((a,i)=>'<button class="opt" data-i="'+i+'">'+String.fromCharCode(65+i)+'. '+escapeHtml(a)+'</button>').join('');document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>submit(Number(b.dataset.i)));}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function submit(choice){if(submitted)return;const snap=await db.ref('rooms/'+room).once('value');const d=snap.val();if(!d||!d.open)return alert('Giáo viên chưa mở nhận đáp án hoặc đã khóa.');chosen=choice;submitted=true;await db.ref('rooms/'+room+'/answers/'+klass).set({choice,submittedAt:Date.now()});document.querySelectorAll('.opt').forEach((b,i)=>{b.disabled=true;if(i===choice)b.classList.add('sel')});$('feedback').textContent='Đã gửi đáp án '+String.fromCharCode(65+choice)+'. Chờ giáo viên công bố.';}
-function disableOptions(v){document.querySelectorAll('.opt').forEach(b=>b.disabled=v);}
-$('joinBtn').onclick=join;init();
+function disableOptions(v){document.querySelectorAll('.opt').forEach(b=>b.disabled=v)}
+function applySelectionHighlight(){document.querySelectorAll('.opt').forEach((b,i)=>b.classList.toggle('sel',submitted&&i===chosen))}
+function syncState(d){
+  if(!d)return;
+  if(d.status==='finished'){
+    $('question').textContent='Gameshow đã kết thúc. Cảm ơn lớp đã tham gia!';
+    $('opts').innerHTML='';
+    $('feedback').textContent='';
+    return;
+  }
+  const qIdx=typeof d.qIndex==='number'?d.qIndex:-1;
+  if(qIdx>=0&&qIdx!==current){
+    current=qIdx;
+    chosen=null;
+    submitted=false;
+    renderQuestion();
+  }
+  if(current<0){
+    $('question').textContent='Đang chờ giáo viên mở câu hỏi…';
+    disableOptions(true);
+    return;
+  }
+  const q=QUESTION_BANK[current];
+  if(d.revealed&&q){
+    $('feedback').textContent='Đã công bố đáp án: '+String.fromCharCode(65+q.c)+'. '+q.e;
+    disableOptions(true);
+    applySelectionHighlight();
+    return;
+  }
+  if(submitted){
+    $('feedback').textContent='Đã gửi đáp án '+String.fromCharCode(65+chosen)+'. Chờ giáo viên công bố.';
+    disableOptions(true);
+    applySelectionHighlight();
+    return;
+  }
+  if(d.open){
+    $('feedback').textContent='Chọn một phương án để gửi đáp án.';
+    disableOptions(false);
+  }else{
+    $('feedback').textContent='Giáo viên chưa mở hoặc đã khóa lượt trả lời.';
+    disableOptions(true);
+  }
+}
+function init(){
+  try{
+    const cfg=window.FIREBASE_CONFIG||(typeof FIREBASE_CONFIG!=='undefined'?FIREBASE_CONFIG:null);
+    if(!cfg||!cfg.apiKey||String(cfg.apiKey).startsWith('YOUR_'))throw Error('Phòng chưa được cấu hình Firebase.');
+    if(!firebase.apps.length)firebase.initializeApp(cfg);
+    db=firebase.database();
+    if(!room)throw Error('Thiếu mã phòng. Hãy quét QR do giáo viên cung cấp.');
+    status('Đã kết nối · Mã phòng '+room);
+    db.ref('rooms/'+room).on('value',snap=>{
+      const d=snap.val();
+      latestRoomData=d;
+      if(!d){status('Không tìm thấy phòng.');return;}
+      status('Đã kết nối · Mã phòng '+room);
+      syncState(d);
+    });
+  }catch(e){status(e.message)}
+}
+function join(){
+  klass=$('classSelect').value;
+  if(!klass)return alert('Hãy chọn lớp.');
+  if(!db||!room)return alert('Chưa kết nối phòng.');
+  db.ref('rooms/'+room+'/participants/'+klass).set({joinedAt:Date.now()}).then(()=>{
+    $('joinBox').classList.add('hidden');
+    $('gameBox').classList.remove('hidden');
+    $('roomInfo').textContent='Phòng '+room+' · Lớp '+klass;
+    if(latestRoomData)syncState(latestRoomData);
+  });
+}
+function renderQuestion(){
+  const q=QUESTION_BANK[current];
+  if(!q)return;
+  $('round').textContent='Vòng '+(q.r+1)+' · Câu '+(current+1);
+  $('question').textContent=q.q;
+  $('opts').innerHTML=q.a.map((a,i)=>'<button class="opt" data-i="'+i+'">'+String.fromCharCode(65+i)+'. '+escapeHtml(a)+'</button>').join('');
+  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>submit(Number(b.dataset.i)));
+  disableOptions(true);
+}
+async function submit(choice){
+  if(submitted||!klass)return;
+  const snap=await db.ref('rooms/'+room).once('value');
+  const d=snap.val();
+  if(!d||!d.open)return alert('Giáo viên chưa mở nhận đáp án hoặc đã khóa.');
+  chosen=choice;
+  submitted=true;
+  await db.ref('rooms/'+room+'/answers/'+klass).set({choice,submittedAt:Date.now()});
+  syncState(d);
+}
+$('joinBtn').onclick=join;
+init();
 </script></body></html>
