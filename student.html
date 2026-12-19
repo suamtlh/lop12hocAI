@@ -1,7 +1,7 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tham gia Gameshow AI Agent</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#164477,#071326 65%);color:#f4f8ff;font-family:system-ui,Arial;padding:16px}.wrap{max-width:620px;margin:20px auto}.card{background:#102442;border:1px solid #8cbcff44;border-radius:20px;padding:20px;margin:12px 0;box-shadow:0 12px 30px #0005}h1{color:#8deaff;font-size:1.8rem;margin:8px 0}p{color:#afc5df}select,input{width:100%;padding:14px;background:#071a30;color:white;border:1px solid #7195c5;border-radius:12px;font-size:1rem}button{width:100%;padding:16px;border:0;border-radius:13px;background:linear-gradient(135deg,#3478f6,#6256e8);color:white;font-weight:900;font-size:1.1rem;margin-top:12px;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}.opt{display:block;width:100%;text-align:left;padding:15px;border-radius:13px;background:#1b3b62;color:white;border:2px solid #496b91;margin:9px 0;font-size:1rem}.opt.sel{border-color:#ffd166;background:#59491f}.pill{display:inline-block;background:#1b4966;padding:6px 10px;border-radius:20px;color:#8deaff}.hidden{display:none}.big{font-size:1.3rem;font-weight:800;line-height:1.4}.timer{margin:8px 0;color:#ffd166;font-weight:800}
-</style></head><body><div class="wrap"><div class="card"><span class="pill">THPT LIÊN HÀ · ĐẠI CHIẾN AI AGENT</span><h1>Điện thoại đại diện lớp</h1><p id="connection">Đang kết nối…</p><div id="joinBox"><label>Chọn lớp của bạn</label><select id="classSelect"><option value="">-- Chọn lớp --</option></select><button id="joinBtn">Tham gia phòng</button></div><div id="gameBox" class="hidden"><div class="pill" id="roomInfo"></div><div class="timer" id="studentTimer"></div><p id="round"></p><div id="question" class="big">Đang chờ giáo viên mở câu hỏi…</div><div id="opts"></div><p id="feedback"></p></div></div><div class="card"><b>Quy ước tham gia</b><p>Mỗi lớp chỉ sử dụng một điện thoại đại diện. Lớp đã vào sẽ bị khóa trên danh sách. Chờ giáo viên mở câu hỏi và không tải lại trang trong khi đang trả lời.</p></div></div>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#164477,#071326 65%);color:#f4f8ff;font-family:system-ui,Arial;padding:16px}.wrap{max-width:620px;margin:20px auto}.card{background:#102442;border:1px solid #8cbcff44;border-radius:20px;padding:20px;margin:12px 0;box-shadow:0 12px 30px #0005}h1{color:#8deaff;font-size:1.8rem;margin:8px 0}p{color:#afc5df}select,input{width:100%;padding:14px;background:#071a30;color:white;border:1px solid #7195c5;border-radius:12px;font-size:1rem}button{width:100%;padding:16px;border:0;border-radius:13px;background:linear-gradient(135deg,#3478f6,#6256e8);color:white;font-weight:900;font-size:1.1rem;margin-top:12px;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}.opt{display:block;width:100%;text-align:left;padding:15px;border-radius:13px;background:#1b3b62;color:white;border:2px solid #496b91;margin:9px 0;font-size:1rem}.opt.sel{border-color:#ffd166;background:#59491f}.pill{display:inline-block;background:#1b4966;padding:6px 10px;border-radius:20px;color:#8deaff}.hidden{display:none}.big{font-size:1.3rem;font-weight:800;line-height:1.4}.timer{margin:10px 0;color:#ffd166;font-weight:900;font-size:1.25rem}
+</style></head><body><div class="wrap"><div class="card"><span class="pill">THPT LIÊN HÀ · ĐẠI CHIẾN AI AGENT</span><h1>Điện thoại đại diện lớp</h1><p id="connection">Đang kết nối…</p><div id="joinBox"><label>Chọn lớp của bạn</label><select id="classSelect"><option value="">-- Chọn lớp --</option></select><button id="joinBtn">Tham gia phòng</button></div><div id="gameBox" class="hidden"><div class="pill" id="roomInfo"></div><div class="timer" id="studentTimer"></div><p id="round"></p><div id="question" class="big">Đang chờ giáo viên mở câu hỏi…</div><div id="opts"></div><p id="feedback"></p></div></div><div class="card"><b>Quy ước tham gia</b><p>Mỗi lớp chỉ sử dụng một điện thoại đại diện. Lớp đã vào sẽ bị khóa trên danh sách. Trả lời đúng càng nhanh, điểm càng cao (tối đa 20 điểm/câu).</p></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script><script src="firebase-config.js"></script><script src="questions.js"></script>
 <script>
 const classes=['12A1','12A2','12A3','12A4','12A5','12A6','12A7','12A8','12A9','12A10','12D1','12D2','12D3','12D4','12D5'];
@@ -31,11 +31,11 @@ function updateStudentTimer(d){
   if(!d||d.open!==true||!d.endsAt){$('studentTimer').textContent='';return;}
   const tick=()=>{
     const left=Math.max(0,Math.ceil((Number(d.endsAt)-Date.now())/1000));
-    $('studentTimer').textContent='Thời gian còn lại: '+left+'s';
-    if(left<=0){clearInterval(countdownId);countdownId=null;}
+    $('studentTimer').textContent='Thời gian còn lại: '+left+'s (Đúng = +'+left+'đ)';
+    if(left<=0){clearInterval(countdownId);countdownId=null;disableOptions(true);}
   };
   tick();
-  countdownId=setInterval(tick,250);
+  countdownId=setInterval(tick,200);
 }
 function syncState(d){
   if(!d)return;
@@ -79,7 +79,7 @@ function syncState(d){
     $('feedback').textContent='Chọn một phương án để gửi đáp án.';
     disableOptions(false);
   }else{
-    $('feedback').textContent='Giáo viên chưa mở hoặc đã khóa lượt trả lời.';
+    $('feedback').textContent='Đã khóa lượt trả lời.';
     disableOptions(true);
   }
 }
@@ -147,7 +147,7 @@ async function submit(choice){
   if(submitted||!klass)return;
   const snap=await db.ref('rooms/'+room).once('value');
   const d=snap.val();
-  if(!d||d.open!==true)return alert('Giáo viên chưa mở nhận đáp án hoặc đã khóa.');
+  if(!d||d.open!==true||(d.endsAt&&Date.now()>Number(d.endsAt)))return alert('Đã hết giờ trả lời.');
   chosen=choice;
   submitted=true;
   await db.ref('rooms/'+room+'/answers/'+klass).set({choice,submittedAt:Date.now()});
