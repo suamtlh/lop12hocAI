@@ -1,4 +1,4 @@
-teacher.html
+teacher-v2.html
 100%
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -19,25 +19,25 @@ button.secondary{background:#294361}button.good{background:linear-gradient(135de
 select,input{background:#081a30;border:1px solid #7395c7;color:white;padding:6px 9px;border-radius:9px;font-size:.86rem}
 .status-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0d213d;border:1px solid #37d69a88;border-radius:12px;padding:7px 14px;font-size:.88rem}
 .upper-grid{display:grid;grid-template-columns:1fr 310px;gap:12px;min-height:0}
-.q-box{background:linear-gradient(180deg,#132e57,#0c1e3b);border:2px solid #43d9ee66;border-radius:18px;padding:14px 18px;display:flex;flex-direction:column;justify-content:space-between;min-height:0}
+.q-box{background:linear-gradient(180deg,#132e57,#0c1e3b);border:2px solid #43d9ee66;border-radius:18px;padding:16px 20px;display:flex;flex-direction:column;justify-content:space-between;min-height:0}
 .q-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.countdown-big{font-size:clamp(1.7rem,2.6vw,2.6rem);font-weight:950;color:var(--gold);background:#07172b;border:2px solid var(--gold);padding:3px 16px;border-radius:14px;min-width:112px;text-align:center}
+.countdown-big{font-size:clamp(1.8rem,2.8vw,2.8rem);font-weight:950;color:var(--gold);background:#07172b;border:2px solid var(--gold);padding:3px 16px;border-radius:14px;min-width:116px;text-align:center}
 .countdown-big.urgent{color:var(--red);border-color:var(--red);animation:pulse .45s infinite alternate}
 @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.06)}}
-.question{font-size:clamp(1.45rem,2.35vw,2.35rem);font-weight:850;line-height:1.24;margin:10px 0;color:#fff}
-.answers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.question{font-size:clamp(1.75rem,2.9vw,2.85rem);font-weight:850;line-height:1.25;margin:12px 0;color:#fff}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .answers.tf-mode{grid-template-columns:1fr 1fr}
-.answer{background:#18375f;border:2px solid #4c729f;border-radius:14px;padding:12px 16px;font-size:clamp(1.05rem,1.5vw,1.5rem);line-height:1.25}
-.answer b{color:#ffd166;margin-right:6px}
+.answer{background:#18375f;border:2px solid #4c729f;border-radius:16px;padding:16px 20px;font-size:clamp(1.25rem,1.9vw,1.85rem);line-height:1.28}
+.answer b{color:#ffd166;margin-right:8px}
 .answer.correct{background:#125c47;border-color:#37d69a;box-shadow:0 0 18px #37d69a77}
-.explain-box{font-size:clamp(.95rem,1.25vw,1.2rem);color:#8deaff;margin-top:8px;min-height:1.4em;font-weight:600}
-.q-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.explain-box{font-size:clamp(1.05rem,1.35vw,1.35rem);color:#8deaff;margin-top:10px;min-height:1.4em;font-weight:600}
+.q-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
 .side-col{display:grid;grid-template-rows:1fr 1fr;gap:10px;min-height:0}
 .panel{background:#0f2340e6;border:1px solid #8cbcff33;border-radius:15px;padding:10px 13px;overflow:auto}
 .panel h3{margin:0 0 6px;font-size:.95rem;color:#8deaff;display:flex;justify-content:space-between;align-items:center}
 .rank{display:flex;justify-content:space-between;border-bottom:1px solid #ffffff1a;padding:4px 2px;font-size:.88rem}
 .pts-pos{color:#37d69a;font-weight:800}.pts-neg{color:#ff6b78;font-weight:800}.star-tag{color:#ffd166;font-weight:900;margin-left:4px}.muted{color:var(--muted)}
-.lower-grid{display:grid;grid-template-columns:1.5fr .95fr .85fr;gap:10px;align-items:stretch}
+.lower-grid{display:grid;grid-template-columns:1.55fr .95fr .8fr;gap:10px;align-items:stretch}
 .ctrl-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.84rem}
 .qr-compact{display:flex;align-items:center;gap:10px}
 #qrcode{background:white;padding:5px;border-radius:10px;width:88px;height:88px;flex:0 0 auto}#qrcode img{width:100%!important;height:100%!important;display:block}
@@ -69,7 +69,7 @@ select,input{background:#081a30;border:1px solid #7395c7;color:white;padding:6px
     <div class="title-sub">
       <span class="school-shine">THPT LIÊN HÀ</span>
       <h1>· ĐẠI CHIẾN AI AGENT</h1>
-      <span class="pill" id="modeBadge">Phần 1: Khởi động (Tốc độ)</span>
+      <span class="pill" id="modeBadge">Phần 1: Khởi động (Chủ đề 1)</span>
     </div>
     <div class="ctrl-row">
       <button id="soundBtn" class="gold">🔊 Âm thanh: BẬT</button>
@@ -88,11 +88,11 @@ select,input{background:#081a30;border:1px solid #7395c7;color:white;padding:6px
           <div class="ctrl-row">
             <span class="pill" id="roundLabel">Chưa bắt đầu</span>
             <span class="pill" id="liveState">Chưa có phòng</span>
-            <span class="pill" id="progress">0 / 60 câu</span>
+            <span class="pill" id="progress">0 / 30 câu</span>
           </div>
           <div class="countdown-big" id="countdown">20s</div>
         </div>
-        <div class="question" id="question">Chọn Chủ đề & Phần thi ở thanh dưới, bấm “＋ Tạo phòng”, rồi bấm “Bắt đầu”.</div>
+        <div class="question" id="question">Chọn Phần thi & Dạng câu hỏi ở thanh dưới, bấm “＋ Tạo phòng”, rồi bấm “Bắt đầu”.</div>
         <div class="answers" id="options"></div>
         <div class="explain-box" id="explain"></div>
       </div>
@@ -120,19 +120,17 @@ select,input{background:#081a30;border:1px solid #7395c7;color:white;padding:6px
 
   <footer class="lower-grid">
     <div class="panel ctrl-row">
-      <label>Chủ đề:
-        <select id="topicSelect">
-          <option value="1">Chủ đề 1 (60 câu)</option>
-          <option value="2">Chủ đề 2 (60 câu)</option>
-          <option value="3">Chủ đề 3 (60 câu)</option>
-          <option value="all">Tất cả (180 câu)</option>
-        </select>
-      </label>
       <label>Phần thi:
         <select id="scoringMode">
-          <option value="speed_sec">P1: Khởi động (Tốc độ giây · Sai 0đ)</option>
-          <option value="fastest_only">P2: Tăng tốc (Nhanh nhất · Sai -5đ)</option>
-          <option value="star_finale">P3: Về đích (Ngôi sao x2 · Sai -10đ)</option>
+          <option value="speed_sec">P1: Khởi động · Chủ đề 1 (Sai 0đ)</option>
+          <option value="fastest_only">P2: Tăng tốc · Chủ đề 2 (Sai -5đ)</option>
+          <option value="star_finale">P3: Về đích · Chủ đề 3 (Có ⭐, sai -10đ)</option>
+        </select>
+      </label>
+      <label>Dạng câu hỏi:
+        <select id="qTypeSelect">
+          <option value="mcq">Trắc nghiệm 4 lựa chọn (30 câu)</option>
+          <option value="tf">Đúng / Sai (30 câu)</option>
         </select>
       </label>
       <label>Giây: <input id="duration" type="number" value="20" min="5" max="60" style="width:58px"></label>
@@ -151,7 +149,7 @@ select,input{background:#081a30;border:1px solid #7395c7;color:white;padding:6px
 
     <div class="panel" style="display:flex;flex-direction:column;justify-content:center">
       <div style="font-size:.84rem;font-weight:700;color:#ffd166" id="savedSummary">Điểm lưu trữ: chưa có</div>
-      <div class="muted" style="font-size:.76rem">Hết mỗi chủ đề/phần, bấm “Kết thúc phòng” để giữ điểm.</div>
+      <div class="muted" style="font-size:.76rem">Hết mỗi phần, bấm “Kết thúc phòng” để giữ điểm.</div>
     </div>
   </footer>
 </div>
@@ -178,11 +176,17 @@ select,input{background:#081a30;border:1px solid #7395c7;color:white;padding:6px
 <script src="questions.js"></script>
 <script>
 const classes=['12A1','12A2','12A3','12A4','12A5','12A6','12A7','12A8','12A9','12A10','12D1','12D2','12D3','12D4','12D5'];
-const STORAGE_KEY='thptlh_ai_scores_v2';
+const STORAGE_KEY='thptlh_ai_scores_v3';
 let db=null, room=null, activeQuestions=[], qIndex=-1, answersRef=null, answerCache={}, score={};
 let countdownTimer=null, revealDoneForQuestion=-1, revealInFlight=false, currentEndsAt=0, currentDuration=20;
 let lastRoundDelta={}, lastFastestClass=null, soundEnabled=true, audioCtx=null, beatTimer=null, lastUrgentSec=-1;
 const $=id=>document.getElementById(id);
+
+function modeToTopic(mode){
+  if(mode==='fastest_only')return 2;
+  if(mode==='star_finale')return 3;
+  return 1;
+}
 
 function ensureAudio(){
   if(!soundEnabled)return null;
@@ -219,10 +223,9 @@ function renderSavedSummary(){
 }
 
 function getFilteredQuestions(){
-  const v=$('topicSelect').value;
-  if(v==='all')return QUESTION_BANK.slice();
-  const t=Number(v);
-  return QUESTION_BANK.filter(q=>q.topic===t);
+  const topic=modeToTopic($('scoringMode').value);
+  const qType=$('qTypeSelect').value;
+  return QUESTION_BANK.filter(q=>q.topic===topic && q.type===qType);
 }
 
 function setStatus(t,ok=true){$('status').textContent=t;$('status').style.borderColor=ok?'#37d69a':'#ff6b78'}
@@ -231,14 +234,16 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 
 function updateModeUI(){
   const mode=$('scoringMode').value, pts=Number($('basePoints').value)||20;
+  activeQuestions=getFilteredQuestions();
+  $('progress').textContent='0 / '+activeQuestions.length+' câu';
   if(mode==='fastest_only'){
-    $('modeBadge').textContent='Phần 2: Tăng tốc (Nhanh nhất)';
+    $('modeBadge').textContent='Phần 2: Tăng tốc (Chủ đề 2)';
     $('ruleHint').textContent='Nhanh & đúng nhất = +'+pts+'đ · Đúng sau = 0đ · Sai = -5đ';
   }else if(mode==='star_finale'){
-    $('modeBadge').textContent='Phần 3: Về đích (Ngôi sao ⭐)';
-    $('ruleHint').textContent='Đúng = +'+pts+'đ (Có ⭐ = x2) · Sai = -10đ (Có ⭐ = -20đ)';
+    $('modeBadge').textContent='Phần 3: Về đích (Chủ đề 3 · ⭐)';
+    $('ruleHint').textContent='Đúng = +'+pts+'đ (Có ⭐ = x2) · Sai = 0đ (Có ⭐ mà sai = -10đ)';
   }else{
-    $('modeBadge').textContent='Phần 1: Khởi động (Tốc độ)';
+    $('modeBadge').textContent='Phần 1: Khởi động (Chủ đề 1)';
     $('ruleHint').textContent='Đúng = +giây còn lại · Sai = 0đ';
   }
 }
@@ -250,8 +255,6 @@ function init(){
     db=firebase.database();
     const saved=loadSavedScores().scores;
     if(saved)score={...saved};
-    activeQuestions=getFilteredQuestions();
-    $('progress').textContent='0 / '+activeQuestions.length+' câu';
     renderRanking();renderSavedSummary();updateModeUI();
     setStatus('Đã kết nối Firebase. Sẵn sàng tạo phòng.');
   }catch(e){setStatus(e.message,false)}
@@ -262,6 +265,9 @@ function code(){return Math.random().toString(36).slice(2,8).toUpperCase()}
 async function createRoom(){
   if(!db)return alert('Hãy cấu hình Firebase trước.');
   stopCountdown();
+  const mode=$('scoringMode').value;
+  const topic=modeToTopic(mode);
+  const qType=$('qTypeSelect').value;
   activeQuestions=getFilteredQuestions();
   room=code();qIndex=-1;answerCache={};lastRoundDelta={};lastFastestClass=null;
   revealDoneForQuestion=-1;revealInFlight=false;currentEndsAt=0;lastUrgentSec=-1;
@@ -272,7 +278,7 @@ async function createRoom(){
   const roomQuestions=activeQuestions.map(q=>({topic:q.topic,type:q.type,num:q.num,q:q.q,a:q.a,c:q.c,e:q.e}));
   await db.ref('rooms/'+room).set({
     createdAt:Date.now(),status:'waiting',qIndex:-1,open:false,revealed:false,endsAt:0,
-    duration:currentDuration,mode:$('scoringMode').value,topic:$('topicSelect').value,questions:roomQuestions
+    duration:currentDuration,mode,topic,qType,questions:roomQuestions
   });
   $('roomCode').textContent=room;
   const url=new URL('student.html',location.href);url.searchParams.set('room',room);
@@ -281,12 +287,13 @@ async function createRoom(){
   $('startBtn').disabled=false;$('endBtn').disabled=false;$('nextBtn').disabled=true;
   $('liveState').textContent='Đang chờ 15 lớp';
   $('progress').textContent='0 / '+activeQuestions.length+' câu';
-  $('roundLabel').textContent=TOPIC_NAMES[Number($('topicSelect').value)]||'Tất cả chủ đề';
-  $('question').textContent='Phòng '+room+' sẵn sàng ('+activeQuestions.length+' câu). Bấm “Bắt đầu phần thi”.';
+  const typeLabel=qType==='tf'?'Đúng / Sai':'Trắc nghiệm';
+  $('roundLabel').textContent='Chủ đề '+topic+' · '+typeLabel;
+  $('question').textContent='Phòng '+room+' sẵn sàng ('+activeQuestions.length+' câu '+typeLabel+'). Bấm “Bắt đầu phần thi”.';
   $('options').innerHTML='';$('explain').textContent='';
   renderRanking();listenRoom();listenAnswers();
   tone(660,0.16,'triangle',0.15);
-  setStatus('Đã tạo phòng '+room+'. Mời đại diện các lớp quét QR.');
+  setStatus('Đã tạo phòng '+room+' (Chủ đề '+topic+' - '+typeLabel+'). Mời đại diện các lớp quét QR.');
 }
 
 function listenRoom(){
@@ -386,8 +393,12 @@ async function reveal(){
     }else if(mode==='star_finale'){
       for(const c of classes){
         const a=data[c];if(!a)continue;
-        const mult=a.star?2:1;
-        const delta=a.choice===q.c?(basePts*mult):(-10*mult);
+        let delta=0;
+        if(a.choice===q.c){
+          delta=a.star?(basePts*2):basePts;
+        }else{
+          delta=a.star?-10:0;
+        }
         lastRoundDelta[c]=delta;score[c]=(score[c]||0)+delta;
       }
     }else{
@@ -429,7 +440,7 @@ async function endRoom(){
   $('liveState').textContent='Đã lưu & kết thúc';
   $('nextBtn').disabled=true;$('startBtn').disabled=false;
   renderRanking();
-  setStatus('Đã lưu điểm vào máy. Chọn Chủ đề / Phần thi mới rồi bấm “＋ Tạo phòng”.');
+  setStatus('Đã lưu điểm vào máy. Chọn Phần thi / Dạng câu hỏi mới rồi bấm “＋ Tạo phòng”.');
 }
 
 function renderAnswers(showPts=false){
@@ -527,10 +538,11 @@ $('soundBtn').onclick=()=>{
   $('soundBtn').textContent=soundEnabled?'🔊 Âm thanh: BẬT':'🔇 Âm thanh: TẮT';
   if(!soundEnabled)stopHypeBeat();else if(countdownTimer)startHypeBeat();
 };
-$('topicSelect').onchange=()=>{activeQuestions=getFilteredQuestions();$('progress').textContent='0 / '+activeQuestions.length+' câu';};
-$('scoringMode').onchange=updateModeUI;$('basePoints').onchange=updateModeUI;
+$('scoringMode').onchange=updateModeUI;
+$('qTypeSelect').onchange=updateModeUI;
+$('basePoints').onchange=updateModeUI;
 $('clearSavedBtn').onclick=()=>{if(!confirm('Xóa toàn bộ điểm đã lưu?'))return;localStorage.removeItem(STORAGE_KEY);score={};renderRanking();renderSavedSummary();};
 $('createBtn').onclick=createRoom;$('resetBtn').onclick=init;$('startBtn').onclick=start;$('nextBtn').onclick=next;$('endBtn').onclick=endRoom;
 init();
 </script></body></html>
-Đang hiển thị teacher.html.
+Đang hiển thị teacher-v2.html.
