@@ -100,7 +100,7 @@ function init(){
   }catch(e){status(e.message)}
 }
 async function join(forcedClass){
-  const targetClass=forcedClass||$('classSelect').value;
+  const targetClass=(typeof forcedClass==='string'&&forcedClass)?forcedClass:$('classSelect').value;
   if(!targetClass)return alert('Hãy chọn lớp.');if(!db||!room)return alert('Chưa kết nối phòng.');
   $('joinBtn').disabled=true;
   const saved=loadJoinedClass();
@@ -151,5 +151,5 @@ async function submit(choice){
   syncState(d);
 }
 $('starBtn').onclick=()=>{if(submitted)return;starOn=!starOn;$('starBtn').classList.toggle('on',starOn);};
-$('classSelect').onchange=renderClassSelect;$('joinBtn').onclick=join;init();
+$('classSelect').onchange=renderClassSelect;$('joinBtn').onclick=()=>join();init();
 </script></body></html>
