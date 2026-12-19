@@ -175,7 +175,7 @@ select,input{background:#081a30;border:1px solid #7395c7;color:white;padding:6px
 <script>
 const classes=['12A1','12A2','12A3','12A4','12A5','12A6','12A7','12A8','12A9','12A10','12D1','12D2','12D3','12D4','12D5'];
 const STORAGE_KEY='thptlh_ai_scores_v3';
-let db=null, room=null, activeQuestions=[], qIndex=-1, answersRef=null, answerCache={}, score={};
+let db=null, room=null, roomSessionId=0, activeQuestions=[], qIndex=-1, answersRef=null, answerCache={}, score={};
 let countdownTimer=null, revealDoneForQuestion=-1, revealInFlight=false, currentEndsAt=0, currentDuration=20;
 let lastRoundDelta={}, lastFastestClass=null, soundEnabled=true, audioCtx=null, beatTimer=null, lastUrgentSec=-1;
 const $=id=>document.getElementById(id);
@@ -269,14 +269,16 @@ async function createRoom(){
   activeQuestions=getFilteredQuestions();
   room=code();qIndex=-1;answerCache={};lastRoundDelta={};lastFastestClass=null;
   revealDoneForQuestion=-1;revealInFlight=false;currentEndsAt=0;lastUrgentSec=-1;
+  detachListeners();
   if(!$('keepScoresChk').checked)score={};
   currentDuration=Math.max(5,Number($('duration').value)||20);
   $('countdown').textContent=currentDuration+'s';
   $('countdown').classList.remove('urgent');
+  roomSessionId=Date.now();
   const roomQuestions=activeQuestions.map(q=>({topic:q.topic,type:q.type,num:q.num,q:q.q,a:q.a,c:q.c,e:q.e}));
   await db.ref('rooms/'+room).set({
-    createdAt:Date.now(),status:'waiting',qIndex:-1,open:false,revealed:false,endsAt:0,
-    duration:currentDuration,mode,topic,qType,questions:roomQuestions
+    createdAt:roomSessionId,sessionId:roomSessionId,status:'waiting',qIndex:-1,open:false,revealed:false,endsAt:0,
+    duration:currentDuration,mode,topic,qType,questions:roomQuestions,scores:score
   });
   $('roomCode').textContent=room;
   const url=new URL('student.html',location.href);url.searchParams.set('room',room);
@@ -294,10 +296,18 @@ async function createRoom(){
   setStatus('Đã tạo phòng '+room+' (Chủ đề '+topic+' - '+typeLabel+'). Mời đại diện các lớp quét QR.');
 }
 
+function detachListeners(){
+  if(!db||!room)return;
+  db.ref('rooms/'+room).off();
+  db.ref('rooms/'+room+'/participants').off();
+  if(answersRef){answersRef.off();answersRef=null;}
+}
+
 function listenRoom(){
+  detachListeners();
   db.ref('rooms/'+room).on('value',snap=>{
     const d=snap.val();if(!d)return;
-    $('liveState').textContent=d.open?'ĐANG NHẬN ĐÁP ÁN':(d.revealed?'ĐÃ CÔNG BỐ':'ĐANG CHỜ');
+    $('liveState').textContent=d.open?'ĐANG NHẬN ĐÁP ÁN':(d.revealed?'ĐÃ CÔNG BỐ':(d.status==='finished'?'ĐÃ KẾT THÚC':'ĐANG CHỜ'));
   });
   db.ref('rooms/'+room+'/participants').on('value',snap=>{
     const p=snap.val()||{};
@@ -306,6 +316,7 @@ function listenRoom(){
 }
 
 function listenAnswers(){
+  if(answersRef)answersRef.off();
   answersRef=db.ref('rooms/'+room+'/answers');
   answersRef.on('value',snap=>{
     const prevCount=Object.keys(answerCache).length;
@@ -353,8 +364,10 @@ async function openAndRunCurrentQuestion(){
   renderQuestion(false);renderAnswers(false);
   await db.ref('rooms/'+room+'/answers').remove();
   const openedAt=Date.now();currentEndsAt=openedAt+currentDuration*1000;
+  const qObj=activeQuestions[qIndex];
   await db.ref('rooms/'+room).update({
-    status:'live',qIndex,open:true,revealed:false,openedAt,duration:currentDuration,endsAt:currentEndsAt,mode:$('scoringMode').value
+    status:'live',sessionId:roomSessionId,qIndex,open:true,revealed:false,openedAt,duration:currentDuration,endsAt:currentEndsAt,
+    mode:$('scoringMode').value,topic:qObj.topic,qType:qObj.type,currentQuestion:qObj,questions:activeQuestions
   });
   startAutoTimer(currentDuration,questionToken,currentEndsAt);
 }
@@ -543,4 +556,3 @@ $('clearSavedBtn').onclick=()=>{if(!confirm('Xóa toàn bộ điểm đã lưu?'
 $('createBtn').onclick=createRoom;$('resetBtn').onclick=init;$('startBtn').onclick=start;$('nextBtn').onclick=next;$('endBtn').onclick=endRoom;
 init();
 </script></body></html>
-Đang hiển thị teacher-v2.html.
