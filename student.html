@@ -6,7 +6,7 @@
 <script>
 const classes=['12A1','12A2','12A3','12A4','12A5','12A6','12A7','12A8','12A9','12A10','12D1','12D2','12D3','12D4','12D5'];
 const $=id=>document.getElementById(id);
-let db,room,klass,chosen=null,current=-1,submitted=false,starOn=false,latestRoomData=null,claimedClasses={},countdownId=null,roomQuestions=[];
+let db,room,klass,chosen=null,current=-1,currentSessionId=null,submitted=false,starOn=false,latestRoomData=null,claimedClasses={},countdownId=null,roomQuestions=[],autoRejoinTried=false;
 const params=new URLSearchParams(location.search);
 room=params.get('room');
 classes.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;$('classSelect').appendChild(o)});
@@ -33,19 +33,35 @@ function updateStudentTimer(d){
   };
   tick();countdownId=setInterval(tick,200);
 }
+function getSessionKey(){return 'thptlh_ai_joined_'+(room||'none');}
+function saveJoinedClass(c){try{localStorage.setItem(getSessionKey(),JSON.stringify({klass:c,sessionId:latestRoomData&&latestRoomData.sessionId||null,ts:Date.now()}));}catch{}}
+function loadJoinedClass(){try{const raw=localStorage.getItem(getSessionKey());return raw?JSON.parse(raw):null;}catch{return null;}}
+function clearJoinedClass(){try{localStorage.removeItem(getSessionKey());}catch{}}
 function getBank(){return (roomQuestions&&roomQuestions.length)?roomQuestions:QUESTION_BANK;}
 function syncState(d){
   if(!d)return;
-  if(Array.isArray(d.questions))roomQuestions=d.questions;
+  const sessId=d.sessionId||d.createdAt||null;
+  if(sessId && currentSessionId && sessId!==currentSessionId){
+    current=-1;chosen=null;submitted=false;starOn=false;$('starBtn').classList.remove('on');$('opts').innerHTML='';$('feedback').textContent='';
+  }
+  currentSessionId=sessId;
+  if(Array.isArray(d.questions)&&d.questions.length)roomQuestions=d.questions;
+  else if(d.currentQuestion){roomQuestions=[d.currentQuestion];}
   const isStarMode=d.mode==='star_finale';
   $('starBtn').classList.toggle('hidden',!isStarMode);
   updateStudentTimer(d);
-  if(d.status==='finished'){$('question').textContent='Phần thi đã kết thúc. Điểm lớp đã được lưu!';$('opts').innerHTML='';$('feedback').textContent='';$('studentTimer').textContent='';$('starBtn').classList.add('hidden');return;}
+  if(d.status==='finished'){
+    $('question').textContent='Phần thi đã kết thúc. Chờ giáo viên mở phần tiếp theo…';
+    $('opts').innerHTML='';$('feedback').textContent='Điểm lớp đã được lưu.';$('studentTimer').textContent='';$('starBtn').classList.add('hidden');
+    return;
+  }
   const qIdx=Number.isInteger(Number(d.qIndex))?Number(d.qIndex):-1;
   const isOpen=d.open===true;
-  if(qIdx>=0&&qIdx!==current){current=qIdx;chosen=null;submitted=false;starOn=false;$('starBtn').classList.remove('on');renderQuestion();}
+  if(qIdx>=0&&(qIdx!==current||!$('opts').children.length)){
+    current=qIdx;chosen=null;submitted=false;starOn=false;$('starBtn').classList.remove('on');renderQuestion(d.currentQuestion);
+  }
   if(current<0){$('question').textContent='Đang chờ giáo viên mở câu hỏi…';disableOptions(true);return;}
-  const bank=getBank(),q=bank[current];
+  const bank=getBank(),q=d.currentQuestion||bank[current];
   if(d.revealed===true&&q){
     const ansIdx=Number.isInteger(Number(d.correct))?Number(d.correct):q.c;
     const ansText=q.type==='tf'?q.a[ansIdx]:(String.fromCharCode(65+ansIdx)+'. '+q.a[ansIdx]);
@@ -67,21 +83,46 @@ function init(){
     status('Đã kết nối · Mã phòng '+room);
     db.ref('rooms/'+room+'/participants').on('value',s=>{claimedClasses=s.val()||{};renderClassSelect();});
     db.ref('rooms/'+room).on('value',s=>{const d=s.val();latestRoomData=d;if(!d){status('Không tìm thấy phòng.');return;}status('Đã kết nối · Mã phòng '+room);syncState(d);});
+    db.ref('rooms/'+room).once('value').then(s=>{
+      const d=s.val();if(!d)return;
+      latestRoomData=d;syncState(d);
+      const saved=loadJoinedClass();
+      if(saved&&saved.klass&&!autoRejoinTried){
+        autoRejoinTried=true;
+        $('classSelect').value=saved.klass;
+        join(saved.klass).catch(()=>{$('joinBtn').disabled=false;});
+      }
+    }).catch(()=>{});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshRoomOnce();});
     window.addEventListener('focus',refreshRoomOnce);
   }catch(e){status(e.message)}
 }
-async function join(){
-  klass=$('classSelect').value;if(!klass)return alert('Hãy chọn lớp.');if(!db||!room)return alert('Chưa kết nối phòng.');
+async function join(forcedClass){
+  const targetClass=forcedClass||$('classSelect').value;
+  if(!targetClass)return alert('Hãy chọn lớp.');if(!db||!room)return alert('Chưa kết nối phòng.');
   $('joinBtn').disabled=true;
-  const res=await db.ref('rooms/'+room+'/participants/'+klass).transaction(curr=>curr?undefined:{joinedAt:Date.now()});
-  if(!res.committed){alert('Lớp '+klass+' đã có đại diện và đã bị khóa.');renderClassSelect();return;}
+  const saved=loadJoinedClass();
+  const isSameDeviceReturn=Boolean(saved&&saved.klass===targetClass);
+  const res=await db.ref('rooms/'+room+'/participants/'+targetClass).transaction(curr=>{
+    if(!curr)return {joinedAt:Date.now(),rejoined:false};
+    if(isSameDeviceReturn)return {...curr,lastSeen:Date.now(),rejoined:true};
+    return undefined;
+  });
+  if(!res.committed){
+    clearJoinedClass();
+    $('joinBtn').disabled=false;
+    alert('Lớp '+targetClass+' đã có đại diện và đã bị khóa.');
+    renderClassSelect();
+    return;
+  }
+  klass=targetClass;
+  saveJoinedClass(klass);
   $('joinBox').classList.add('hidden');$('gameBox').classList.remove('hidden');
   $('roomInfo').textContent='Phòng '+room+' · Lớp '+klass;
   if(latestRoomData)syncState(latestRoomData);refreshRoomOnce();
 }
-function renderQuestion(){
-  const q=getBank()[current];if(!q)return;
+function renderQuestion(overrideQ){
+  const q=overrideQ||getBank()[current];if(!q)return;
   $('round').textContent='Chủ đề '+q.topic+' · Câu '+q.num;
   $('question').textContent=q.q;
   $('opts').innerHTML=q.a.map((a,i)=>{
