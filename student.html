@@ -43,7 +43,8 @@ function syncState(d){
   if(d.status==='finished'){
     $('question').textContent='Gameshow đã kết thúc. Cảm ơn lớp đã tham gia!';
     $('opts').innerHTML='';
-    $('feedback').textContent='';$('studentTimer').textContent='';
+    $('feedback').textContent='';
+    $('studentTimer').textContent='';
     return;
   }
   const qIdx=Number.isInteger(Number(d.qIndex))?Number(d.qIndex):-1;
@@ -95,3 +96,64 @@ function refreshRoomOnce(){
 function init(){
   try{
     const cfg=window.FIREBASE_CONFIG||(typeof FIREBASE_CONFIG!=='undefined'?FIREBASE_CONFIG:null);
+    if(!cfg||!cfg.apiKey||String(cfg.apiKey).startsWith('YOUR_'))throw Error('Phòng chưa được cấu hình Firebase.');
+    if(!firebase.apps.length)firebase.initializeApp(cfg);
+    db=firebase.database();
+    if(!room)throw Error('Thiếu mã phòng. Hãy quét QR do giáo viên cung cấp.');
+    status('Đã kết nối · Mã phòng '+room);
+    db.ref('rooms/'+room+'/participants').on('value',snap=>{
+      claimedClasses=snap.val()||{};
+      renderClassSelect();
+    });
+    db.ref('rooms/'+room).on('value',snap=>{
+      const d=snap.val();
+      latestRoomData=d;
+      if(!d){status('Không tìm thấy phòng.');return;}
+      status('Đã kết nối · Mã phòng '+room);
+      syncState(d);
+    });
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshRoomOnce();});
+    window.addEventListener('focus',refreshRoomOnce);
+  }catch(e){status(e.message)}
+}
+async function join(){
+  klass=$('classSelect').value;
+  if(!klass)return alert('Hãy chọn lớp.');
+  if(!db||!room)return alert('Chưa kết nối phòng.');
+  $('joinBtn').disabled=true;
+  const ref=db.ref('rooms/'+room+'/participants/'+klass);
+  const res=await ref.transaction(curr=>curr?undefined:{joinedAt:Date.now()});
+  if(!res.committed){
+    alert('Lớp '+klass+' đã có đại diện vào phòng và đã bị khóa.');
+    renderClassSelect();
+    return;
+  }
+  $('joinBox').classList.add('hidden');
+  $('gameBox').classList.remove('hidden');
+  $('roomInfo').textContent='Phòng '+room+' · Lớp '+klass;
+  if(latestRoomData)syncState(latestRoomData);
+  refreshRoomOnce();
+}
+function renderQuestion(){
+  const q=QUESTION_BANK[current];
+  if(!q)return;
+  $('round').textContent='Vòng '+(q.r+1)+' · Câu '+(current+1);
+  $('question').textContent=q.q;
+  $('opts').innerHTML=q.a.map((a,i)=>'<button class="opt" data-i="'+i+'">'+String.fromCharCode(65+i)+'. '+escapeHtml(a)+'</button>').join('');
+  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>submit(Number(b.dataset.i)));
+  disableOptions(true);
+}
+async function submit(choice){
+  if(submitted||!klass)return;
+  const snap=await db.ref('rooms/'+room).once('value');
+  const d=snap.val();
+  if(!d||d.open!==true)return alert('Giáo viên chưa mở nhận đáp án hoặc đã khóa.');
+  chosen=choice;
+  submitted=true;
+  await db.ref('rooms/'+room+'/answers/'+klass).set({choice,submittedAt:Date.now()});
+  syncState(d);
+}
+$('classSelect').onchange=renderClassSelect;
+$('joinBtn').onclick=join;
+init();
+</script></body></html>
