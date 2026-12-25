@@ -1,15 +1,17 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tham gia Gameshow AI Agent</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#164477,#071326 65%);color:#f4f8ff;font-family:system-ui,Arial;padding:16px}.wrap{max-width:620px;margin:20px auto}.card{background:#102442;border:1px solid #8cbcff44;border-radius:20px;padding:20px;margin:12px 0;box-shadow:0 12px 30px #0005}h1{color:#8deaff;font-size:1.8rem;margin:8px 0}p{color:#afc5df}select,input{width:100%;padding:14px;background:#071a30;color:white;border:1px solid #7195c5;border-radius:12px;font-size:1rem}button{width:100%;padding:16px;border:0;border-radius:13px;background:linear-gradient(135deg,#3478f6,#6256e8);color:white;font-weight:900;font-size:1.1rem;margin-top:12px;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}.opt{display:block;width:100%;text-align:left;padding:16px;border-radius:13px;background:#1b3b62;color:white;border:2px solid #496b91;margin:10px 0;font-size:1.12rem}.opt.sel{border-color:#ffd166;background:#59491f}.star-btn{background:#243957;border:2px solid #ffd166;color:#ffd166;padding:12px;font-size:1.05rem;margin-top:8px}.star-btn.on{background:#8a5a00;color:#fff}.pill{display:inline-block;background:#1b4966;padding:6px 10px;border-radius:20px;color:#8deaff}.hidden{display:none}.big{font-size:1.4rem;font-weight:800;line-height:1.4}.timer{margin:10px 0;color:#ffd166;font-weight:900;font-size:1.25rem}
-</style></head><body><div class="wrap"><div class="card"><span class="pill">THPT LIÊN HÀ · ĐẠI CHIẾN AI AGENT</span><h1>Điện thoại đại diện lớp</h1><p id="connection">Đang kết nối…</p><div id="joinBox"><label>Chọn lớp của bạn</label><select id="classSelect"><option value="">-- Chọn lớp --</option></select><button id="joinBtn">Tham gia phòng</button></div><div id="gameBox" class="hidden"><div class="pill" id="roomInfo"></div> <span class="pill" id="statePill">Đang chờ</span><div class="timer" id="studentTimer"></div><p id="round"></p><div id="question" class="big">Đang chờ giáo viên mở câu hỏi…</div><button id="starBtn" class="star-btn hidden" type="button">⭐ Kích hoạt Ngôi sao hy vọng (Đúng 40–80đ / Sai -20đ)</button><div id="opts"></div><p id="feedback"></p></div></div><div class="card"><b>Quy ước tham gia</b><p>Mỗi lớp chỉ sử dụng một điện thoại đại diện. Lớp đã vào sẽ bị khóa. Phần 1: Chủ đề 1 (Đúng = +giây còn lại). Phần 2: Chủ đề 2 (Đúng thứ 1–5: +30/+20/+15/+10/+5đ, đúng sau 0đ, sai -15đ, không chọn 0đ). Phần 3: Chủ đề 3 (Đúng +40đ, sai 0đ; bật ⭐: đúng 40–80đ, càng nhanh càng cao, sai -20đ).</p></div></div>
+</style></head><body><div class="wrap"><div class="card"><span class="pill">THPT LIÊN HÀ · ĐẠI CHIẾN AI AGENT</span><h1>Điện thoại đại diện</h1><p id="connection">Đang kết nối…</p><div id="joinBox"><label>Chọn tài khoản của lớp bạn</label><select id="classSelect"><option value="">-- Chọn tài khoản --</option></select><button id="joinBtn">Tham gia phòng</button></div><div id="gameBox" class="hidden"><div class="pill" id="roomInfo"></div> <span class="pill" id="statePill">Đang chờ</span><div class="timer" id="studentTimer"></div><p id="round"></p><div id="question" class="big">Đang chờ giáo viên mở câu hỏi…</div><button id="starBtn" class="star-btn hidden" type="button">⭐ Kích hoạt Ngôi sao hy vọng (Đúng 40–80đ / Sai -20đ)</button><div id="opts"></div><p id="feedback"></p></div></div><div class="card"><b>Quy ước tham gia</b><p>Mỗi lớp dùng 2 điện thoại (ví dụ 12A1-1 và 12A1-2). Tài khoản đã vào sẽ bị khóa. Điểm của 2 tài khoản được cộng chung cho lớp. Phần 1: Chủ đề 1 (Đúng = +giây còn lại). Phần 2: Chủ đề 2 (Đúng thứ 1–5: +30/+20/+15/+10/+5đ, đúng sau 0đ, sai -15đ, không chọn 0đ). Phần 3: Chủ đề 3 (Đúng +40đ, sai 0đ; bật ⭐: đúng 40–80đ, càng nhanh càng cao, sai -20đ).</p></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script><script src="firebase-config.js"></script><script src="questions.js"></script>
 <script>
 const classes=['12A1','12A2','12A3','12A4','12A5','12A6','12A7','12A8','12A9','12A10','12D1','12D2','12D3','12D4','12D5'];
+// Mỗi lớp 2 tài khoản: 12A1-1, 12A1-2…
+const accounts=classes.flatMap(c=>[c+'-1',c+'-2']);
 const $=id=>document.getElementById(id);
 let db,room,klass,chosen=null,current=-1,currentSessionId=null,submitted=false,starOn=false,latestRoomData=null,claimedClasses={},countdownId=null,roomQuestions=[],autoRejoinTried=false;
 const params=new URLSearchParams(location.search);
 room=params.get('room');
-classes.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;$('classSelect').appendChild(o)});
+accounts.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;$('classSelect').appendChild(o)});
 let clockOffset=0;
 function serverNow(){return Date.now()+clockOffset;}
 function status(t){$('connection').textContent=t}
@@ -104,7 +106,7 @@ function init(){
 }
 async function join(forcedClass){
   const targetClass=(typeof forcedClass==='string'&&forcedClass)?forcedClass:$('classSelect').value;
-  if(!targetClass)return alert('Hãy chọn lớp.');if(!db||!room)return alert('Chưa kết nối phòng.');
+  if(!targetClass)return alert('Hãy chọn tài khoản.');if(!db||!room)return alert('Chưa kết nối phòng.');
   $('joinBtn').disabled=true;
   const saved=loadJoinedClass();
   const isSameDeviceReturn=Boolean(saved&&saved.klass===targetClass);
@@ -117,21 +119,21 @@ async function join(forcedClass){
     });
     committed=Boolean(res&&res.committed);
   }catch(err){
-    status('Lỗi ghi danh lớp: '+err.message);
+    status('Lỗi ghi danh tài khoản: '+err.message);
     $('joinBtn').disabled=false;
     return;
   }
   if(!committed){
     clearJoinedClass();
     $('joinBtn').disabled=false;
-    alert('Lớp '+targetClass+' đã có đại diện và đã bị khóa.');
+    alert('Tài khoản '+targetClass+' đã có người dùng và đã bị khóa.');
     renderClassSelect();
     return;
   }
   klass=targetClass;
   saveJoinedClass(klass);
   $('joinBox').classList.add('hidden');$('gameBox').classList.remove('hidden');
-  $('roomInfo').textContent='Phòng '+room+' · Lớp '+klass;
+  $('roomInfo').textContent='Phòng '+room+' · '+klass;
   if(latestRoomData)syncState(latestRoomData);refreshRoomOnce();
 }
 function renderQuestion(overrideQ){
