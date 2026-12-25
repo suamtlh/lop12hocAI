@@ -106,7 +106,7 @@ select,input{background:#081a30;border:1px solid #7395c7;color:white;padding:6px
 
     <aside class="side-col">
       <div class="panel">
-        <h3>Đáp án 15 lớp <span class="pill" id="joined">0/15</span></h3>
+        <h3>Đáp án 30 tài khoản <span class="pill" id="joined">0/30</span></h3>
         <div id="answerList" class="muted">Chưa có câu trả lời.</div>
       </div>
       <div class="panel">
@@ -140,7 +140,7 @@ select,input{background:#081a30;border:1px solid #7395c7;color:white;padding:6px
       <div>
         <div class="muted" style="font-size:.76rem">Mã phòng · <span id="joinUrl" style="word-break:break-all">Chưa tạo</span></div>
         <div class="room-big" id="roomCode">------</div>
-        <div class="muted" style="font-size:.76rem">Đại diện quét QR · Lớp đã vào tự khóa</div>
+        <div class="muted" style="font-size:.76rem">Mỗi lớp 2 máy quét QR · Tài khoản đã vào tự khóa</div>
       </div>
     </div>
 
@@ -173,6 +173,9 @@ select,input{background:#081a30;border:1px solid #7395c7;color:white;padding:6px
 <script src="questions.js"></script>
 <script>
 const classes=['12A1','12A2','12A3','12A4','12A5','12A6','12A7','12A8','12A9','12A10','12D1','12D2','12D3','12D4','12D5'];
+// Mỗi lớp 2 tài khoản: 12A1-1, 12A1-2…
+const accounts=classes.flatMap(c=>[c+'-1',c+'-2']);
+const classOf=id=>id.replace(/-[12]$/,'');
 const STORAGE_KEY='thptlh_ai_scores_v3';
 let db=null, room=null, roomSessionId=0, activeQuestions=[], qIndex=-1, answersRef=null, answerCache={}, score={};
 let countdownTimer=null, revealDoneForQuestion=-1, revealInFlight=false, currentEndsAt=0, currentDuration=20;
@@ -287,7 +290,7 @@ async function createRoom(){
   $('joinUrl').textContent=url.href;
   $('qrcode').innerHTML='';new QRCode($('qrcode'),{text:url.href,width:110,height:110});
   $('startBtn').disabled=false;$('endBtn').disabled=false;$('nextBtn').disabled=true;
-  $('liveState').textContent='Đang chờ 15 lớp';
+  $('liveState').textContent='Đang chờ 30 tài khoản';
   $('progress').textContent='0 / '+activeQuestions.length+' câu';
   const typeLabel=qType==='tf'?'Đúng / Sai':'Trắc nghiệm';
   $('roundLabel').textContent='Chủ đề '+topic+' · '+typeLabel;
@@ -295,7 +298,7 @@ async function createRoom(){
   $('options').innerHTML='';$('explain').textContent='';
   renderRanking();listenRoom();listenAnswers();
   tone(660,0.16,'triangle',0.15);
-  setStatus('Đã tạo phòng '+room+' (Chủ đề '+topic+' - '+typeLabel+'). Mời đại diện các lớp quét QR.');
+  setStatus('Đã tạo phòng '+room+' (Chủ đề '+topic+' - '+typeLabel+'). Mời 2 đại diện mỗi lớp quét QR.');
 }
 
 function detachListeners(){
@@ -313,7 +316,7 @@ function listenRoom(){
   });
   db.ref('rooms/'+room+'/participants').on('value',snap=>{
     const p=snap.val()||{};
-    $('joined').textContent=Object.keys(p).length+'/15';
+    $('joined').textContent=Object.keys(p).length+'/30';
   });
 }
 
@@ -392,16 +395,16 @@ async function reveal(){
 
     if(mode==='fastest_only'){
       const rankPts=[30,20,15,10,5];
-      const ranked=classes.filter(c=>data[c]&&data[c].choice===q.c)
+      const ranked=accounts.filter(c=>data[c]&&data[c].choice===q.c)
         .sort((x,y)=>(Number(data[x].submittedAt)||Infinity)-(Number(data[y].submittedAt)||Infinity));
       lastFastestClass=ranked[0]||null;
-      for(const c of classes){
+      for(const c of accounts){
         const a=data[c];if(!a||a.choice==null||a.choice<0)continue;
         const delta=a.choice===q.c?(rankPts[ranked.indexOf(c)]||0):-15;
-        lastRoundDelta[c]=delta;score[c]=(score[c]||0)+delta;
+        lastRoundDelta[c]=delta;score[classOf(c)]=(score[classOf(c)]||0)+delta;
       }
     }else if(mode==='star_finale'){
-      for(const c of classes){
+      for(const c of accounts){
         const a=data[c];if(!a||a.choice==null||a.choice<0)continue;
         let delta=0;
         if(a.choice===q.c){
@@ -412,15 +415,15 @@ async function reveal(){
             delta=Math.round(40+40*left);
           }
         }else if(a.star){delta=-20;}
-        lastRoundDelta[c]=delta;score[c]=(score[c]||0)+delta;
+        lastRoundDelta[c]=delta;score[classOf(c)]=(score[classOf(c)]||0)+delta;
       }
     }else{
-      for(const c of classes){
+      for(const c of accounts){
         const a=data[c];if(!a)continue;
         if(a.choice===q.c){
           const subTime=Number(a.submittedAt)||currentEndsAt;
           const pts=Math.max(1,Math.min(currentDuration,Math.ceil((currentEndsAt-subTime)/1000)));
-          lastRoundDelta[c]=pts;score[c]=(score[c]||0)+pts;
+          lastRoundDelta[c]=pts;score[classOf(c)]=(score[classOf(c)]||0)+pts;
         }else{lastRoundDelta[c]=0;}
       }
     }
@@ -457,7 +460,7 @@ async function endRoom(){
 }
 
 function renderAnswers(showPts=false){
-  const entries=Object.entries(answerCache);
+  const entries=Object.entries(answerCache).sort((x,y)=>accounts.indexOf(x[0])-accounts.indexOf(y[0]));
   const q=activeQuestions[qIndex];
   $('answerList').innerHTML=entries.length?entries.map(([c,a])=>{
     const letter=(a.choice==null||a.choice<0)?'—':(q&&q.type==='tf'?(['Đ','S'][a.choice]||'?'):String.fromCharCode(65+a.choice));
