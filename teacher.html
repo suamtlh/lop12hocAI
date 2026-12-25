@@ -121,8 +121,8 @@ select,input{background:#081a30;border:1px solid #7395c7;color:white;padding:6px
       <label>Phần thi:
         <select id="scoringMode">
           <option value="speed_sec">P1: Khởi động · Chủ đề 1 (Sai 0đ)</option>
-          <option value="fastest_only">P2: Tăng tốc · Chủ đề 2 (Sai -5đ)</option>
-          <option value="star_finale">P3: Về đích · Chủ đề 3 (Có ⭐, sai -10đ)</option>
+          <option value="fastest_only">P2: Tăng tốc · Chủ đề 2 (Sai -15đ)</option>
+          <option value="star_finale">P3: Về đích · Chủ đề 3 (Có ⭐, sai -20đ)</option>
         </select>
       </label>
       <label>Dạng câu hỏi:
@@ -132,7 +132,6 @@ select,input{background:#081a30;border:1px solid #7395c7;color:white;padding:6px
         </select>
       </label>
       <label>Giây: <input id="duration" type="number" value="20" min="5" max="60" style="width:58px"></label>
-      <label>Điểm chuẩn: <input id="basePoints" type="number" value="20" min="5" max="100" style="width:58px"></label>
       <label><input id="keepScoresChk" type="checkbox" checked> Giữ điểm</label>
     </div>
 
@@ -231,15 +230,15 @@ function stopCountdown(){if(countdownTimer){clearInterval(countdownTimer);countd
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 function updateModeUI(){
-  const mode=$('scoringMode').value, pts=Number($('basePoints').value)||20;
+  const mode=$('scoringMode').value;
   activeQuestions=getFilteredQuestions();
   $('progress').textContent='0 / '+activeQuestions.length+' câu';
   if(mode==='fastest_only'){
     $('modeBadge').textContent='Phần 2: Tăng tốc (Chủ đề 2)';
-    $('ruleHint').textContent='Nhanh & đúng nhất = +'+pts+'đ · Đúng sau = 0đ · Sai = -5đ';
+    $('ruleHint').textContent='Đúng thứ 1–5: +30/+20/+15/+10/+5đ · Đúng sau = 0đ · Sai = -15đ · Không chọn = 0đ';
   }else if(mode==='star_finale'){
     $('modeBadge').textContent='Phần 3: Về đích (Chủ đề 3 · ⭐)';
-    $('ruleHint').textContent='Đúng = +'+pts+'đ (Có ⭐ = x2) · Sai = 0đ (Có ⭐ mà sai = -10đ)';
+    $('ruleHint').textContent='Đúng = +40đ (Có ⭐: 40–80đ, càng nhanh càng cao) · Sai = 0đ (Có ⭐ mà sai = -20đ)';
   }else{
     $('modeBadge').textContent='Phần 1: Khởi động (Chủ đề 1)';
     $('ruleHint').textContent='Đúng = +giây còn lại · Sai = 0đ';
@@ -384,32 +383,32 @@ async function reveal(){
   try{
     const q=activeQuestions[qIndex];
     const mode=$('scoringMode').value;
-    const basePts=Math.max(1,Number($('basePoints').value)||20);
     const snap=await db.ref('rooms/'+room+'/answers').once('value');
     const data=snap.val()||{};
     lastRoundDelta={};lastFastestClass=null;
 
     if(mode==='fastest_only'){
-      let bestClass=null, bestTime=Infinity;
+      const rankPts=[30,20,15,10,5];
+      const ranked=classes.filter(c=>data[c]&&data[c].choice===q.c)
+        .sort((x,y)=>(Number(data[x].submittedAt)||Infinity)-(Number(data[y].submittedAt)||Infinity));
+      lastFastestClass=ranked[0]||null;
       for(const c of classes){
-        const a=data[c];
-        if(a && a.choice===q.c){const t=Number(a.submittedAt)||Infinity;if(t<bestTime){bestTime=t;bestClass=c;}}
-      }
-      lastFastestClass=bestClass;
-      for(const c of classes){
-        const a=data[c];if(!a)continue;
-        const delta=a.choice===q.c?(c===bestClass?basePts:0):-5;
+        const a=data[c];if(!a||a.choice==null||a.choice<0)continue;
+        const delta=a.choice===q.c?(rankPts[ranked.indexOf(c)]||0):-15;
         lastRoundDelta[c]=delta;score[c]=(score[c]||0)+delta;
       }
     }else if(mode==='star_finale'){
       for(const c of classes){
-        const a=data[c];if(!a)continue;
+        const a=data[c];if(!a||a.choice==null||a.choice<0)continue;
         let delta=0;
         if(a.choice===q.c){
-          delta=a.star?(basePts*2):basePts;
-        }else{
-          delta=a.star?-10:0;
-        }
+          delta=40;
+          if(a.star){
+            const subTime=Number(a.submittedAt)||currentEndsAt;
+            const left=Math.max(0,Math.min(1,(currentEndsAt-subTime)/(currentDuration*1000)));
+            delta=Math.round(40+40*left);
+          }
+        }else if(a.star){delta=-20;}
         lastRoundDelta[c]=delta;score[c]=(score[c]||0)+delta;
       }
     }else{
@@ -458,7 +457,7 @@ function renderAnswers(showPts=false){
   const entries=Object.entries(answerCache);
   const q=activeQuestions[qIndex];
   $('answerList').innerHTML=entries.length?entries.map(([c,a])=>{
-    const letter=q&&q.type==='tf'?(['Đ','S'][a.choice]||'?'):String.fromCharCode(65+(a.choice||0));
+    const letter=(a.choice==null||a.choice<0)?'—':(q&&q.type==='tf'?(['Đ','S'][a.choice]||'?'):String.fromCharCode(65+a.choice));
     const star=a.star?'<span class="star-tag">⭐</span>':'';
     let deltaHtml='';
     if(showPts && Object.prototype.hasOwnProperty.call(lastRoundDelta,c)){
@@ -551,7 +550,7 @@ $('soundBtn').onclick=()=>{
 };
 $('scoringMode').onchange=updateModeUI;
 $('qTypeSelect').onchange=updateModeUI;
-$('basePoints').onchange=updateModeUI;
+
 $('clearSavedBtn').onclick=()=>{if(!confirm('Xóa toàn bộ điểm đã lưu?'))return;localStorage.removeItem(STORAGE_KEY);score={};renderRanking();renderSavedSummary();};
 $('createBtn').onclick=createRoom;$('resetBtn').onclick=init;$('startBtn').onclick=start;$('nextBtn').onclick=next;$('endBtn').onclick=endRoom;
 init();
