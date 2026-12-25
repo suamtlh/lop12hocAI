@@ -178,6 +178,8 @@ let db=null, room=null, roomSessionId=0, activeQuestions=[], qIndex=-1, answersR
 let countdownTimer=null, revealDoneForQuestion=-1, revealInFlight=false, currentEndsAt=0, currentDuration=20;
 let lastRoundDelta={}, lastFastestClass=null, soundEnabled=true, audioCtx=null, beatTimer=null, lastUrgentSec=-1;
 const $=id=>document.getElementById(id);
+let clockOffset=0;
+function serverNow(){return Date.now()+clockOffset;}
 
 function modeToTopic(mode){
   if(mode==='fastest_only')return 2;
@@ -250,6 +252,7 @@ function init(){
     if(!window.FIREBASE_CONFIG||FIREBASE_CONFIG.apiKey.startsWith('YOUR_'))throw Error('Chưa điền firebase-config.js');
     if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
     db=firebase.database();
+    db.ref('.info/serverTimeOffset').on('value',o=>{clockOffset=o.val()||0;});
     const saved=loadSavedScores().scores;
     if(saved)score={...saved};
     renderRanking();renderSavedSummary();updateModeUI();
@@ -343,7 +346,7 @@ function renderQuestion(highlightCorrect=false){
 function startAutoTimer(durationSec,questionToken,endsAt){
   stopCountdown();startHypeBeat();lastUrgentSec=-1;
   const tick=async()=>{
-    const left=Math.max(0,Math.ceil((endsAt-Date.now())/1000));
+    const left=Math.max(0,Math.ceil((endsAt-serverNow())/1000));
     $('countdown').textContent=left+'s';
     $('countdown').classList.toggle('urgent',left<=5&&left>0);
     if(left<=5&&left>0&&left!==lastUrgentSec){lastUrgentSec=left;tone(1046.5,0.09,'square',0.08);}
@@ -362,7 +365,7 @@ async function openAndRunCurrentQuestion(){
   $('explain').textContent='';$('nextBtn').disabled=true;
   renderQuestion(false);renderAnswers(false);
   await db.ref('rooms/'+room+'/answers').remove();
-  const openedAt=Date.now();currentEndsAt=openedAt+currentDuration*1000;
+  const openedAt=serverNow();currentEndsAt=openedAt+currentDuration*1000;
   const qObj=activeQuestions[qIndex];
   await db.ref('rooms/'+room).update({
     status:'live',sessionId:roomSessionId,qIndex,open:true,revealed:false,openedAt,duration:currentDuration,endsAt:currentEndsAt,
